@@ -18,6 +18,7 @@ import {
   CookiePolicyScreen,
 } from "./components/Screens";
 import { clampLevel, getLevel } from "./game/levels";
+import { generateDailyMaze } from "./game/dailyChallenge";
 import { bestKey, clearSave, defaultSave, loadSave, writeSave, type SaveData } from "./game/save";
 import { setSoundEnabled, sfx } from "./game/audio";
 import type { Result } from "./game/engine";
@@ -30,6 +31,7 @@ type Screen =
   | "settings"
   | "help"
   | "game"
+  | "daily"
   | "about"
   | "privacy"
   | "terms"
@@ -46,6 +48,7 @@ const screenPaths: Record<Screen, string> = {
   settings: "/",
   help: "/how-to-play",
   game: "/",
+  daily: "/",
   about: "/about",
   privacy: "/privacy-policy",
   terms: "/terms",
@@ -80,6 +83,10 @@ const pageScreens = new Set<Screen>([
   "cookiePolicy",
 ]);
 
+function getDailyDateKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function useTouchMode(pref: "auto" | "on" | "off") {
   const compute = () => {
     if (pref === "on") return true;
@@ -113,6 +120,13 @@ export default function App() {
 
   const diff = save.settings.difficulty;
   const showTouch = useTouchMode(save.settings.touch);
+
+  const dailyDate = getDailyDateKey();
+
+  const dailyLevel = useMemo(
+    () => generateDailyMaze(new Date(`${dailyDate}T12:00:00Z`)),
+    [dailyDate],
+  );
 
   const goToScreen = useCallback(
     (next: Screen) => {
@@ -166,6 +180,11 @@ export default function App() {
     [goToScreen],
   );
 
+  const startDaily = useCallback(() => {
+    sfx.click();
+    goToScreen("daily");
+  }, [goToScreen]);
+
   const onComplete = useCallback(
     (r: Result) => {
       update((s) => {
@@ -203,6 +222,28 @@ export default function App() {
     [update],
   );
 
+  const onDailyComplete = useCallback(
+    (r: Result) => {
+      update((s) => {
+        const previous = s.daily[dailyDate];
+
+        return {
+          ...s,
+          daily: {
+            ...s.daily,
+            [dailyDate]: {
+              time: previous
+                ? Math.min(previous.time, r.time)
+                : r.time,
+              score: Math.max(previous?.score ?? 0, r.score),
+            },
+          },
+        };
+      });
+    },
+    [dailyDate, update],
+  );
+
   const levelData = useMemo(
     () => getLevel(diff, level),
     [diff, level],
@@ -230,6 +271,33 @@ export default function App() {
             : null
         }
         onLevelSelect={() => goToScreen("levels")}
+        onMenu={() => goToScreen("menu")}
+        onToggleSound={() =>
+          update((s) => ({
+            ...s,
+            settings: {
+              ...s.settings,
+              sound: !s.settings.sound,
+            },
+          }))
+        }
+      />
+    );
+  }
+
+  if (screen === "daily") {
+    return (
+      <GameView
+        key={`daily-${dailyDate}`}
+        level={dailyLevel}
+        diff="normal"
+        soundOn={save.settings.sound}
+        shakeOn={save.settings.shake}
+        showTouch={showTouch}
+        onComplete={onDailyComplete}
+        onNextLevel={() => goToScreen("menu")}
+        onNextDifficulty={null}
+        onLevelSelect={() => goToScreen("menu")}
         onMenu={() => goToScreen("menu")}
         onToggleSound={() =>
           update((s) => ({
@@ -337,6 +405,7 @@ export default function App() {
       onPlay={() =>
         startLevel(Math.min(save.unlocked[diff], LEVELS_PER_DIFF))
       }
+      onDailyChallenge={startDaily}
       onDifficulty={() => goToScreen("difficulty")}
       onLevels={() => goToScreen("levels")}
       onSettings={() => goToScreen("settings")}
