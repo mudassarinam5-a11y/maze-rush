@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Play, LayoutGrid, Settings as SettingsIcon, BookOpen, Gauge, Lock, Trophy, Sparkles, Volume2, VolumeX, Trash2, Heart, HelpCircle, CloudFog, KeyRound, Clock, Flag, ToggleLeft, ToggleRight, Swords, Info, ShieldCheck, FileText } from "lucide-react";
 import { BackButton, ScreenTitle, Shell, Stars } from "./ui";
@@ -12,11 +13,14 @@ const completedCount = (save: SaveData, d: Diff) => Object.keys(save.best).filte
 const nextLevelFor = (save: SaveData, d: Diff) => Math.min(save.unlocked[d], LEVELS_PER_DIFF);
 
 // ------------------------------------------------------------------ MAIN MENU
-export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, onHelp, onAbout, onPrivacy, onTerms, onHelpCenter }: { save: SaveData; onPlay: () => void; onDifficulty: () => void; onLevels: () => void; onSettings: () => void; onHelp: () => void; onAbout?: () => void; onPrivacy?: () => void; onTerms?: () => void; onHelpCenter?: () => void }) {
+export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, onHelp, onAbout, onPrivacy, onTerms, onHelpCenter, onDailyChallenge }: { save: SaveData; onPlay: () => void; onDifficulty: () => void; onLevels: () => void; onSettings: () => void; onHelp: () => void; onAbout?: () => void; onPrivacy?: () => void; onTerms?: () => void; onHelpCenter?: () => void; onDailyChallenge?: () => void }) {
   const d = save.settings.difficulty;
   const done = completedCount(save, d);
   const all = save.unlocked[d] > LEVELS_PER_DIFF;
   const lvl = nextLevelFor(save, d);
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyDone = save.daily?.[today];
+
   return (
     <Shell>
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-3 py-2 short:flex-row short:gap-8">
@@ -54,6 +58,22 @@ export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, o
               </span>
             </span>
           </button>
+
+          <button
+            onClick={onDailyChallenge}
+            className="flex w-full items-center gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-500/20 to-orange-500/20 px-4 py-3 text-left transition hover:from-amber-500/30 hover:to-orange-500/30 active:scale-[0.98]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15">
+              <Trophy className="h-6 w-6 text-amber-300" />
+            </span>
+            <span>
+              <span className="font-display block text-base font-black tracking-wide text-amber-200">DAILY CHALLENGE</span>
+              <span className="block text-xs text-amber-100/80">
+                {dailyDone ? `Completed today · Best ${fmt(dailyDone.time)}` : "A brand-new maze every day"}
+              </span>
+            </span>
+          </button>
+
           <div className="grid grid-cols-2 gap-2.5">
             <button onClick={onDifficulty} className={`${card} flex items-center gap-2 px-3 py-3`}>
               <Gauge className="h-5 w-5 shrink-0 text-amber-300" />
@@ -84,9 +104,9 @@ export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, o
               <span className="font-display text-xs font-bold text-white sm:text-sm">TERMS & CONDITIONS</span>
             </button>
             <button onClick={onHelpCenter} className={`${card} col-span-2 flex items-center justify-center gap-2 px-3 py-3`}>
-  <HelpCircle className="h-5 w-5 text-cyan-300" />
-  <span className="font-display text-xs font-bold text-white sm:text-sm">HELP CENTER</span>
-</button>
+              <HelpCircle className="h-5 w-5 text-cyan-300" />
+              <span className="font-display text-xs font-bold text-white sm:text-sm">HELP CENTER</span>
+            </button>
           </div>
           <p className="mt-1 text-center text-[11px] text-slate-500 short:hidden">Progress saves automatically in your browser · WASD / Arrows / Swipe / D-Pad</p>
         </div>
@@ -143,11 +163,7 @@ export function LevelSelectScreen({ save, onPick, onDifficulty, onBack }: { save
       <ScreenTitle sub="Beat a level to unlock the next one. Stars reward speed and efficiency.">LEVEL SELECT</ScreenTitle>
       <div className="anim-slide-up mt-3 flex flex-wrap justify-center gap-1.5">
         {DIFFS.map((x) => (
-          <button
-            key={x}
-            onClick={() => onDifficulty(x)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${x === d ? "bg-cyan-500 text-[#04121a] shadow-[0_0_18px_rgba(34,211,238,0.45)]" : "border border-indigo-300/25 bg-[#0c1024]/90 text-slate-300 hover:bg-indigo-400/15"}`}
-          >
+          <button key={x} onClick={() => onDifficulty(x)} className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${x === d ? "bg-cyan-500 text-[#04121a] shadow-[0_0_18px_rgba(34,211,238,0.45)]" : "border border-indigo-300/25 bg-[#0c1024]/90 text-slate-300 hover:bg-indigo-400/15"}`}>
             {DIFF_INFO[x].label}
           </button>
         ))}
@@ -157,23 +173,10 @@ export function LevelSelectScreen({ save, onPick, onDifficulty, onBack }: { save
           const locked = n > unlocked;
           const best = save.best[bestKey(d, n)];
           return (
-            <button
-              key={n}
-              disabled={locked}
-              onClick={() => onPick(n)}
-              className={`flex flex-col items-center rounded-2xl border px-1.5 py-2 transition ${locked ? "cursor-not-allowed border-slate-700/40 bg-[#0a0d1d]/80 opacity-60" : best ? "border-emerald-300/30 bg-emerald-400/[0.07] hover:bg-emerald-400/15 active:scale-95" : "border-cyan-300/30 bg-cyan-400/[0.06] hover:bg-cyan-400/15 active:scale-95"}`}
-              aria-label={`Level ${n}${locked ? " (locked)" : ""}`}
-            >
+            <button key={n} disabled={locked} onClick={() => onPick(n)} className={`flex flex-col items-center rounded-2xl border px-1.5 py-2 transition ${locked ? "cursor-not-allowed border-slate-700/40 bg-[#0a0d1d]/80 opacity-60" : best ? "border-emerald-300/30 bg-emerald-400/[0.07] hover:bg-emerald-400/15 active:scale-95" : "border-cyan-300/30 bg-cyan-400/[0.06] hover:bg-cyan-400/15 active:scale-95"}`} aria-label={`Level ${n}${locked ? " (locked)" : ""}`}>
               {locked ? <Lock className="h-5 w-5 text-slate-500" /> : <span className="font-display text-xl font-black text-white">{n}</span>}
               <span className="mt-0.5 line-clamp-1 w-full text-center text-[9px] font-medium text-slate-400">{locked ? "Locked" : getLevel(d, n).name}</span>
-              {best ? (
-                <span className="mt-1 flex flex-col items-center gap-0.5">
-                  <Stars n={best.stars} size="h-3 w-3" />
-                  <span className="flex items-center gap-0.5 text-[9px] tabular-nums text-slate-500"><Clock className="h-2.5 w-2.5" /> {fmt(best.time)}</span>
-                </span>
-              ) : (
-                !locked && <span className="mt-1 text-[9px] text-cyan-300/80">NEW</span>
-              )}
+              {best ? <span className="mt-1 flex flex-col items-center gap-0.5"><Stars n={best.stars} size="h-3 w-3" /><span className="flex items-center gap-0.5 text-[9px] tabular-nums text-slate-500"><Clock className="h-2.5 w-2.5" /> {fmt(best.time)}</span></span> : (!locked && <span className="mt-1 text-[9px] text-cyan-300/80">NEW</span>)}
             </button>
           );
         })}
@@ -193,34 +196,17 @@ export function SettingsScreen({ save, onChange, onReset, onBack }: { save: Save
       <ScreenTitle>SETTINGS</ScreenTitle>
       <div className="anim-slide-up mt-3 flex w-full max-w-md flex-col gap-2.5">
         <button className={row} onClick={() => onChange({ ...s, sound: !s.sound })}>
-          <span className="flex items-center gap-3">
-            {s.sound ? <Volume2 className="h-5 w-5 text-cyan-300" /> : <VolumeX className="h-5 w-5 text-slate-400" />}
-            <span className="font-display text-sm font-bold text-white">SOUND</span>
-          </span>
+          <span className="flex items-center gap-3">{s.sound ? <Volume2 className="h-5 w-5 text-cyan-300" /> : <VolumeX className="h-5 w-5 text-slate-400" />}<span className="font-display text-sm font-bold text-white">SOUND</span></span>
           <span className="flex items-center gap-2 text-sm text-slate-300">{s.sound ? "On" : "Off"} {s.sound ? <ToggleRight className="h-6 w-6 text-cyan-300" /> : <ToggleLeft className="h-6 w-6 text-slate-500" />}</span>
         </button>
         <button className={row} onClick={() => onChange({ ...s, shake: !s.shake })}>
-          <span className="flex items-center gap-3">
-            <Flag className="h-5 w-5 text-rose-300" />
-            <span className="font-display text-sm font-bold text-white">SCREEN SHAKE</span>
-          </span>
+          <span className="flex items-center gap-3"><Flag className="h-5 w-5 text-rose-300" /><span className="font-display text-sm font-bold text-white">SCREEN SHAKE</span></span>
           <span className="flex items-center gap-2 text-sm text-slate-300">{s.shake ? "On" : "Off"} {s.shake ? <ToggleRight className="h-6 w-6 text-cyan-300" /> : <ToggleLeft className="h-6 w-6 text-slate-500" />}</span>
         </button>
         <div className={`${row} flex-col !items-stretch`}>
-          <span className="flex items-center gap-3">
-            <KeyRound className="h-5 w-5 text-amber-300" />
-            <span className="font-display text-sm font-bold text-white">TOUCH CONTROLS</span>
-          </span>
+          <span className="flex items-center gap-3"><KeyRound className="h-5 w-5 text-amber-300" /><span className="font-display text-sm font-bold text-white">TOUCH CONTROLS</span></span>
           <div className="grid grid-cols-3 gap-1.5">
-            {(["auto", "on", "off"] as const).map((o) => (
-              <button
-                key={o}
-                onClick={() => onChange({ ...s, touch: o })}
-                className={`rounded-lg px-2 py-1.5 text-xs font-bold uppercase transition active:scale-95 ${s.touch === o ? "bg-cyan-500 text-[#04121a]" : "border border-indigo-300/25 bg-indigo-400/10 text-slate-300"}`}
-              >
-                {o}
-              </button>
-            ))}
+            {(["auto", "on", "off"] as const).map((o) => <button key={o} onClick={() => onChange({ ...s, touch: o })} className={`rounded-lg px-2 py-1.5 text-xs font-bold uppercase transition active:scale-95 ${s.touch === o ? "bg-cyan-500 text-[#04121a]" : "border border-indigo-300/25 bg-indigo-400/10 text-slate-300"}`}>{o}</button>)}
           </div>
         </div>
         {confirm ? (
@@ -233,10 +219,7 @@ export function SettingsScreen({ save, onChange, onReset, onBack }: { save: Save
           </div>
         ) : (
           <button className={`${row} hover:bg-rose-400/10`} onClick={() => setConfirm(true)}>
-            <span className="flex items-center gap-3">
-              <Trash2 className="h-5 w-5 text-rose-300" />
-              <span className="font-display text-sm font-bold text-white">RESET PROGRESS</span>
-            </span>
+            <span className="flex items-center gap-3"><Trash2 className="h-5 w-5 text-rose-300" /><span className="font-display text-sm font-bold text-white">RESET PROGRESS</span></span>
           </button>
         )}
         <div className="mt-2 rounded-2xl border border-indigo-300/20 bg-[#0c1024]/80 px-4 py-3 text-center text-sm leading-relaxed text-slate-300">
@@ -267,12 +250,7 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
       <BackButton onClick={onBack} />
       <ScreenTitle>HOW TO PLAY</ScreenTitle>
       <div className="anim-slide-up mt-3 flex w-full max-w-xl flex-col gap-2 pb-2">
-        {items.map(([t, d]) => (
-          <div key={t} className="rounded-2xl border border-indigo-300/20 bg-[#0c1024]/90 px-4 py-2.5">
-            <div className="font-display text-xs font-bold tracking-wider text-cyan-300">{t.toUpperCase()}</div>
-            <div className="mt-0.5 text-sm text-slate-300">{d}</div>
-          </div>
-        ))}
+        {items.map(([t, d]) => <div key={t} className="rounded-2xl border border-indigo-300/20 bg-[#0c1024]/90 px-4 py-2.5"><div className="font-display text-xs font-bold tracking-wider text-cyan-300">{t.toUpperCase()}</div><div className="mt-0.5 text-sm text-slate-300">{d}</div></div>)}
       </div>
     </Shell>
   );
@@ -284,53 +262,22 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
     <Shell>
       <BackButton onClick={onBack} />
       <ScreenTitle sub="Get to know the game and its developer.">ABOUT US</ScreenTitle>
-
       <div className="anim-slide-up mt-4 flex w-full max-w-xl flex-col gap-3 pb-4">
-
         <div className="rounded-2xl border border-cyan-300/30 bg-[#0c1024]/90 p-5 text-center">
-          <h3 className="font-display text-2xl font-black tracking-wide text-cyan-300">
-            MAZE RUSH
-          </h3>
-          <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            Maze Rush is an exciting maze puzzle game designed to challenge
-            your problem-solving skills and provide an enjoyable gaming
-            experience.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            The game features 80 challenging levels across four difficulty
-            modes: Easy, Normal, Hard, and Impossible. Find your way through
-            the maze and reach the exit!
-          </p>
+          <h3 className="font-display text-2xl font-black tracking-wide text-cyan-300">MAZE RUSH</h3>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">Maze Rush is an exciting maze puzzle game designed to challenge your problem-solving skills and provide an enjoyable gaming experience.</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">The game features 80 challenging levels across four difficulty modes: Easy, Normal, Hard, and Impossible. Find your way through the maze and reach the exit!</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            OUR MISSION
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Our mission is to provide players with an enjoyable, engaging,
-            and challenging gaming experience while encouraging logical
-            thinking and problem-solving skills.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">OUR MISSION</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Our mission is to provide players with an enjoyable, engaging, and challenging gaming experience while encouraging logical thinking and problem-solving skills.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            DEVELOPER
-          </h3>
-          <p className="mt-2 text-base font-bold text-cyan-300">
-            Mudassir Inam
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Maze Rush is independently developed and maintained by
-            Mudassir Inam.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">DEVELOPER</h3>
+          <p className="mt-2 text-base font-bold text-cyan-300">Mudassir Inam</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Maze Rush is independently developed and maintained by Mudassir Inam.</p>
         </div>
-
-        <p className="text-center text-xs text-slate-500">
-          Thank you for playing Maze Rush!
-        </p>
-
+        <p className="text-center text-xs text-slate-500">Thank you for playing Maze Rush!</p>
       </div>
     </Shell>
   );
@@ -342,113 +289,43 @@ export function PrivacyPolicyScreen({ onBack }: { onBack: () => void }) {
     <Shell>
       <BackButton onClick={onBack} />
       <ScreenTitle sub="How Maze Rush handles game data and privacy.">PRIVACY POLICY</ScreenTitle>
-
       <div className="anim-slide-up mt-4 flex w-full max-w-xl flex-col gap-3 pb-4">
-
-        <p className="text-xs text-slate-500">
-          Last updated: November 6, 2026
-        </p>
-
+        <p className="text-xs text-slate-500">Last updated: November 6, 2026</p>
         <div className="rounded-2xl border border-cyan-300/30 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-cyan-300">
-            1. INTRODUCTION
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Welcome to Maze Rush. This Privacy Policy explains how the
-            Maze Rush game handles information when you visit and play
-            our browser-based game.
-          </p>
+          <h3 className="font-display text-lg font-bold text-cyan-300">1. INTRODUCTION</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Welcome to Maze Rush. This Privacy Policy explains how the Maze Rush game handles information when you visit and play our browser-based game.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            2. PERSONAL INFORMATION
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Maze Rush does not require you to create an account or
-            provide personal details to play the game.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">2. PERSONAL INFORMATION</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Maze Rush does not require you to create an account or provide personal details to play the game.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            3. GAME DATA AND LOCAL STORAGE
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Maze Rush uses your browser's Local Storage to save game
-            progress and settings on your device. This may include
-            unlocked levels, best results such as stars, completion
-            times and scores, total score, sound preferences,
-            difficulty settings, screen shake settings and touch controls.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            This information helps the game remember your progress
-            and preferences. Clearing your browser's site data or
-            changing your device or browser may remove or reset
-            your saved progress.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">3. GAME DATA AND LOCAL STORAGE</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Maze Rush uses your browser's Local Storage to save game progress and settings on your device. This may include unlocked levels, best results such as stars, completion times and scores, total score, sound preferences, difficulty settings, screen shake settings and touch controls.</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-300">This information helps the game remember your progress and preferences. Clearing your browser's site data or changing your device or browser may remove or reset your saved progress.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            4. THIRD-PARTY SERVICES
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            The Maze Rush website is hosted by Netlify. The hosting
-            provider may process technical information when visitors
-            access the website. Please review Netlify's own privacy
-            policy to understand its data practices.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">4. THIRD-PARTY SERVICES</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">The Maze Rush website is hosted by Netlify. The hosting provider may process technical information when visitors access the website. Please review Netlify's own privacy policy to understand its data practices.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            5. DATA SECURITY
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Game progress is stored in your browser on your device.
-            We recommend keeping your browser and device updated
-            and using them securely.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">5. DATA SECURITY</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Game progress is stored in your browser on your device. We recommend keeping your browser and device updated and using them securely.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            6. CHILDREN'S PRIVACY
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Maze Rush does not require players to submit personal
-            information or create an account to play.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">6. CHILDREN'S PRIVACY</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Maze Rush does not require players to submit personal information or create an account to play.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            7. CHANGES TO THIS POLICY
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            We may update this Privacy Policy when the game or its
-            services change. Any updates will be published on this page.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">7. CHANGES TO THIS POLICY</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">We may update this Privacy Policy when the game or its services change. Any updates will be published on this page.</p>
         </div>
-
         <div className="rounded-2xl border border-indigo-300/25 bg-[#0c1024]/90 p-5">
-          <h3 className="font-display text-lg font-bold text-white">
-            8. CONTACT
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            Developer: Mudassir Inam
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            For privacy-related questions, please use the contact
-            information provided on the Maze Rush Contact Us page.
-          </p>
+          <h3 className="font-display text-lg font-bold text-white">8. CONTACT</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">Developer: Mudassir Inam</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">For privacy-related questions, please use the contact information provided on the Maze Rush Contact Us page.</p>
         </div>
-
-        <p className="text-center text-xs text-slate-500">
-          Thank you for playing Maze Rush!
-        </p>
-
+        <p className="text-center text-xs text-slate-500">Thank you for playing Maze Rush!</p>
       </div>
     </Shell>
   );
@@ -457,89 +334,37 @@ export function PrivacyPolicyScreen({ onBack }: { onBack: () => void }) {
 // ------------------------------------------------------------------ TERMS & CONDITIONS
 export function TermsScreen({ onBack }: { onBack: () => void }) {
   const sections = [
-    {
-      title: "1. ACCEPTANCE OF TERMS",
-      body: "By accessing or playing Maze Rush, you agree to these Terms & Conditions. If you do not agree with these terms, please do not use the game."
-    },
-    {
-      title: "2. ABOUT THE GAME",
-      body: "Maze Rush is a browser-based puzzle game provided for entertainment. The game includes 80 levels across four difficulty modes: Easy, Normal, Hard, and Impossible."
-    },
-    {
-      title: "3. GAME RULES AND FAIR USE",
-      body: "You agree to use the game fairly and not to intentionally interfere with its operation, attempt to disrupt the website, or misuse any part of the game."
-    },
-    {
-      title: "4. INTELLECTUAL PROPERTY",
-      body: "Unless otherwise stated, the Maze Rush name, game design, text, graphics, and original game materials are owned by or used by the developer. You may play the game for personal, non-commercial entertainment. You must not copy, republish, sell, or redistribute the game or its materials without permission."
-    },
-    {
-      title: "5. USER RESPONSIBILITIES",
-      body: "You are responsible for using a compatible and reasonably secure browser and device. Your game progress may be stored in your browser. Clearing browser site data or changing devices or browsers may remove saved progress."
-    },
-    {
-      title: "6. AVAILABILITY AND UPDATES",
-      body: "We may update, improve, suspend, or change parts of Maze Rush when needed. We aim to keep the game available, but uninterrupted access cannot be guaranteed."
-    },
-    {
-      title: "7. LIMITATION OF LIABILITY",
-      body: "Maze Rush is provided on an as-available basis for entertainment. To the extent permitted by applicable law, the developer is not responsible for losses arising from temporary unavailability, lost browser-stored progress, or issues caused by a user's device, browser, or internet connection."
-    },
-    {
-      title: "8. CHANGES TO THESE TERMS",
-      body: "These Terms & Conditions may be updated as the game or website changes. Any revised version will be published on this page. Continued use of the game after an update means you accept the revised terms."
-    },
-    {
-      title: "9. CONTACT INFORMATION",
-      body: "For questions about these Terms & Conditions, please use the contact information that will be provided on the Maze Rush Help Center page."
-    }
+    { title: "1. ACCEPTANCE OF TERMS", body: "By accessing or playing Maze Rush, you agree to these Terms & Conditions. If you do not agree with these terms, please do not use the game." },
+    { title: "2. ABOUT THE GAME", body: "Maze Rush is a browser-based puzzle game provided for entertainment. The game includes 80 levels across four difficulty modes: Easy, Normal, Hard, and Impossible." },
+    { title: "3. GAME RULES AND FAIR USE", body: "You agree to use the game fairly and not to intentionally interfere with its operation, attempt to disrupt the website, or misuse any part of the game." },
+    { title: "4. INTELLECTUAL PROPERTY", body: "Unless otherwise stated, the Maze Rush name, game design, text, graphics, and original game materials are owned by or used by the developer. You may play the game for personal, non-commercial entertainment. You must not copy, republish, sell, or redistribute the game or its materials without permission." },
+    { title: "5. USER RESPONSIBILITIES", body: "You are responsible for using a compatible and reasonably secure browser and device. Your game progress may be stored in your browser. Clearing browser site data or changing devices or browsers may remove saved progress." },
+    { title: "6. AVAILABILITY AND UPDATES", body: "We may update, improve, suspend, or change parts of Maze Rush when needed. We aim to keep the game available, but uninterrupted access cannot be guaranteed." },
+    { title: "7. LIMITATION OF LIABILITY", body: "Maze Rush is provided on an as-available basis for entertainment. To the extent permitted by applicable law, the developer is not responsible for losses arising from temporary unavailability, lost browser-stored progress, or issues caused by a user's device, browser, or internet connection." },
+    { title: "8. CHANGES TO THESE TERMS", body: "These Terms & Conditions may be updated as the game or website changes. Any revised version will be published on this page. Continued use of the game after an update means you accept the revised terms." },
+    { title: "9. CONTACT INFORMATION", body: "For questions about these Terms & Conditions, please use the contact information that will be provided on the Maze Rush Help Center page." }
   ];
 
   return (
     <Shell>
       <BackButton onClick={onBack} />
       <ScreenTitle sub="Please read the rules for using Maze Rush.">TERMS & CONDITIONS</ScreenTitle>
-
       <div className="anim-slide-up mt-4 flex w-full max-w-xl flex-col gap-3 pb-4">
-        <p className="text-xs text-slate-500">
-          Last updated: November 7, 2026
-        </p>
-
+        <p className="text-xs text-slate-500">Last updated: November 7, 2026</p>
         {sections.map((section, index) => (
-          <div
-            key={section.title}
-            className={`rounded-2xl border ${index === 0 ? "border-cyan-300/30" : "border-indigo-300/25"} bg-[#0c1024]/90 p-5`}
-          >
-            <h3 className={`font-display text-lg font-bold ${index === 0 ? "text-cyan-300" : "text-white"}`}>
-              {section.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              {section.body}
-            </p>
+          <div key={section.title} className={`rounded-2xl border ${index === 0 ? "border-cyan-300/30" : "border-indigo-300/25"} bg-[#0c1024]/90 p-5`}>
+            <h3 className={`font-display text-lg font-bold ${index === 0 ? "text-cyan-300" : "text-white"}`}>{section.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">{section.body}</p>
           </div>
         ))}
-
-        <p className="text-center text-xs text-slate-500">
-          Thank you for playing Maze Rush!
-        </p>
+        <p className="text-center text-xs text-slate-500">Thank you for playing Maze Rush!</p>
       </div>
     </Shell>
   );
 }
+
 // ------------------------------------------------------------------ HELP CENTER
-export function HelpCenterScreen({
-  onBack,
-  onFAQ,
-  onContact,
-  onDisclaimer,
-  onCookiePolicy,
-}: {
-  onBack: () => void;
-  onFAQ: () => void;
-  onContact: () => void;
-  onDisclaimer: () => void;
-  onCookiePolicy: () => void;
-}) {
+export function HelpCenterScreen({ onBack, onFAQ, onContact, onDisclaimer, onCookiePolicy }: { onBack: () => void; onFAQ: () => void; onContact: () => void; onDisclaimer: () => void; onCookiePolicy: () => void }) {
   const items = [
     { title: "FAQ", description: "Find answers to common questions.", icon: HelpCircle, action: onFAQ },
     { title: "CONTACT US", description: "Learn how to get in touch with us.", icon: Info, action: onContact },
@@ -555,11 +380,7 @@ export function HelpCenterScreen({
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <button
-              key={item.title}
-              onClick={item.action}
-              className={`${card} flex w-full items-center gap-4 p-4 text-left`}
-            >
+            <button key={item.title} onClick={item.action} className={`${card} flex w-full items-center gap-4 p-4 text-left`}>
               <Icon className="h-6 w-6 shrink-0 text-cyan-300" />
               <span>
                 <span className="font-display block text-sm font-bold text-white">{item.title}</span>
@@ -610,9 +431,7 @@ export function ContactScreen({ onBack }: { onBack: () => void }) {
       <ScreenTitle sub="We appreciate your feedback and questions.">CONTACT US</ScreenTitle>
       <div className="anim-slide-up mt-4 w-full max-w-xl rounded-2xl border border-cyan-300/30 bg-[#0c1024]/90 p-5 text-center">
         <Info className="mx-auto h-9 w-9 text-cyan-300" />
-        <p className="mt-4 text-sm leading-relaxed text-slate-300">
-          Our contact information will be available soon. Thank you for your patience.
-        </p>
+        <p className="mt-4 text-sm leading-relaxed text-slate-300">Our contact information will be available soon. Thank you for your patience.</p>
       </div>
     </Shell>
   );
