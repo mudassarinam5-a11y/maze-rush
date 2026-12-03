@@ -14,9 +14,14 @@ export interface DailyRecord {
   score: number;
 }
 
+export interface DailyStreak {
+  current: number;
+  best: number;
+  lastCompletedDate: string | null;
+}
+
 export interface SaveData {
   version: 1;
-  /** Highest unlocked level per difficulty (1..21; 21 = all 20 completed). Each mode progresses independently. */
   unlocked: Record<Diff, number>;
   best: Record<string, BestRecord>;
   settings: {
@@ -27,6 +32,7 @@ export interface SaveData {
   };
   totalScore: number;
   daily: Record<string, DailyRecord>;
+  dailyStreak: DailyStreak;
 }
 
 export const bestKey = (d: Diff, l: number) => `${d}:${l}`;
@@ -44,6 +50,11 @@ export function defaultSave(): SaveData {
     },
     totalScore: 0,
     daily: {},
+    dailyStreak: {
+      current: 0,
+      best: 0,
+      lastCompletedDate: null,
+    },
   };
 }
 
@@ -78,6 +89,8 @@ export function loadSave(): SaveData {
       settings.touch = "auto";
     }
 
+    const oldStreak = o.dailyStreak ?? {};
+
     return {
       version: 1,
       unlocked,
@@ -88,6 +101,14 @@ export function loadSave(): SaveData {
         o.daily && typeof o.daily === "object" && !Array.isArray(o.daily)
           ? o.daily
           : {},
+      dailyStreak: {
+        current: Math.max(0, Number(oldStreak.current) || 0),
+        best: Math.max(0, Number(oldStreak.best) || 0),
+        lastCompletedDate:
+          typeof oldStreak.lastCompletedDate === "string"
+            ? oldStreak.lastCompletedDate
+            : null,
+      },
     };
   } catch {
     return d;
