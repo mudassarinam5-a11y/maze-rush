@@ -19,7 +19,16 @@ export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, o
   const all = save.unlocked[d] > LEVELS_PER_DIFF;
   const lvl = nextLevelFor(save, d);
   const today = new Date().toISOString().slice(0, 10);
+  const yesterdayDate = new Date(`${today}T12:00:00Z`);
+  yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+  const yesterday = yesterdayDate.toISOString().slice(0, 10);
   const dailyDone = save.daily?.[today];
+
+  const lastCompleted = save.dailyStreak.lastCompletedDate;
+  const currentStreak =
+    lastCompleted === today || lastCompleted === yesterday
+      ? save.dailyStreak.current
+      : 0;
 
   return (
     <Shell>
@@ -73,6 +82,17 @@ export function MenuScreen({ save, onPlay, onDifficulty, onLevels, onSettings, o
               </span>
             </span>
           </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl border border-orange-300/30 bg-orange-500/10 px-3 py-2 text-center">
+              <div className="text-lg font-black text-orange-300">🔥 {currentStreak}</div>
+              <div className="text-[10px] font-bold tracking-wider text-orange-100/80">CURRENT STREAK</div>
+            </div>
+            <div className="rounded-xl border border-amber-300/30 bg-amber-500/10 px-3 py-2 text-center">
+              <div className="text-lg font-black text-amber-300">🏆 {save.dailyStreak.best}</div>
+              <div className="text-[10px] font-bold tracking-wider text-amber-100/80">BEST STREAK</div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <button onClick={onDifficulty} className={`${card} flex items-center gap-2 px-3 py-3`}>
