@@ -87,6 +87,12 @@ function getDailyDateKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function getPreviousDailyDateKey(dateKey: string) {
+  const date = new Date(`${dateKey}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
 function useTouchMode(pref: "auto" | "on" | "off") {
   const compute = () => {
     if (pref === "on") return true;
@@ -226,6 +232,18 @@ export default function App() {
     (r: Result) => {
       update((s) => {
         const previous = s.daily[dailyDate];
+        const streak = s.dailyStreak;
+        const alreadyCompletedToday =
+          streak.lastCompletedDate === dailyDate;
+
+        let currentStreak = streak.current;
+
+        if (!alreadyCompletedToday) {
+          currentStreak =
+            streak.lastCompletedDate === getPreviousDailyDateKey(dailyDate)
+              ? streak.current + 1
+              : 1;
+        }
 
         return {
           ...s,
@@ -237,6 +255,11 @@ export default function App() {
                 : r.time,
               score: Math.max(previous?.score ?? 0, r.score),
             },
+          },
+          dailyStreak: {
+            current: currentStreak,
+            best: Math.max(streak.best, currentStreak),
+            lastCompletedDate: dailyDate,
           },
         };
       });
